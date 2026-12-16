@@ -27,8 +27,13 @@
 -- A plugin may load before Daylight UI on purpose (Bug Vault, in the folder
 -- !BugVault with no dependencies, catches every addon's errors as they load):
 -- it joins at once and is registered with Daylight UI at PLAYER_LOGIN.
+--
+-- MINOR 2: ready waits until the plugin's files have loaded; a plugin's
+-- folder (addon) may differ from its name.
+-- MINOR 3: Vault.Overview, a plugin's first page as a card for each of its
+-- settings pages, a picture on top and an Open button in its footer.
 
-local MINOR = 2
+local MINOR = 3
 
 local Vault = DaylightVault
 if Vault and (Vault.minor or 0) >= MINOR then return end
@@ -172,4 +177,128 @@ end
 -- until a Locales file for the player's language sets them.
 function Vault.Locale()
     return setmetatable({}, { __index = function(_, key) return key end })
+end
+
+-- ---------------------------------------------------------------------
+-- The overview page
+-- ---------------------------------------------------------------------
+
+-- A plugin's first page: a card for each of its settings pages, each with a
+-- picture, its name, a line about it and an Open button in its footer. A
+-- page that has no picture yet shows a wash of the accent instead. For a
+-- plugin with only a page or two, skip this and let its name open the page.
+--
+--   Vault.Overview("LustreVault", {
+--       label = L["Lustre Vault"], desc = L["One line under the title."],
+--       cards = { { page = "glows", label = L["Glows"], desc = L["One line about it."],
+--                   image = "Interface\\AddOns\\LustreVault\\Media\\Cards\\glows.png" }, ... },
+--   })
+--
+-- The first argument is the plugin's module name (its plugin name, BugVault
+-- not !BugVault): the Open buttons open "<module>.<page>".
+-- Returns the page for RegisterModule's options.pages (id "main").
+-- The hub's own words; a plugin's Locales file may translate them too.
+Vault.L = Vault.L or Vault.Locale()
+
+Vault.CARD = { minWidth = 220, gap = 12, image = 0.5, pad = 12, footer = 40, button = 24 }
+
+local function fill(tex, c) tex:SetColorTexture(c[1], c[2], c[3], c[4] or 1) end
+
+local function buildCard(parent, addon, spec, API)
+    local f = CreateFrame("Frame", nil, parent)
+    f.back = f:CreateTexture(nil, "BACKGROUND")
+    f.back:SetAllPoints()
+    f.edge = f:CreateTexture(nil, "BORDER")
+    f.edge:SetPoint("TOPLEFT", -1, 1)
+    f.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+    f.edge:SetDrawLayer("BACKGROUND", -1)
+    f.picture = f:CreateTexture(nil, "ARTWORK")
+    f.picture:SetPoint("TOPLEFT")
+    f.picture:SetPoint("TOPRIGHT")
+    f.rule = f:CreateTexture(nil, "ARTWORK")
+    f.rule:SetHeight(1)
+    f.title = API.Text(f, "head", "LEFT")
+    f.text = API.Text(f, "small", "LEFT")
+    f.text:SetWordWrap(true)
+    f.open = API.Button(f, Vault.L["Open"], Vault.CARD.button)
+    f.open:SetScript("OnClick", function() API.OpenOptions(addon .. "." .. spec.page) end)
+    f.spec = spec
+    return f
+end
+
+-- Colors and the accent are read here, each time the page lays out, so a
+-- change of look shows at once.
+local function paintCard(f, API)
+    local C, K = API.CardColors(), API.Colors()
+    fill(f.back, C.card)
+    fill(f.edge, C.cardEdge)
+    fill(f.rule, C.line)
+    if f.spec.image then
+        f.picture:SetTexture(f.spec.image)
+        f.picture:SetVertexColor(1, 1, 1)
+    else
+        f.picture:SetTexture("Interface\\Buttons\\WHITE8X8")
+        API.PaintAccent(f.picture, 0.35, "VERTICAL")
+    end
+    f.title:SetText(f.spec.label or f.spec.page)
+    f.title:SetTextColor(K.VALUE[1], K.VALUE[2], K.VALUE[3])
+    f.text:SetText(f.spec.desc or "")
+    f.text:SetTextColor(K.TEXT[1], K.TEXT[2], K.TEXT[3])
+end
+
+-- Lays the cards out width wide, as many to a row as fit, and returns the
+-- height they take.
+local function layout(row, width)
+    local K = Vault.CARD
+    local cards = row.cards or {}
+    local cols = math.max(1, math.min(#cards, math.floor((width + K.gap) / (K.minWidth + K.gap))))
+    local w = (width - K.gap * (cols - 1)) / cols
+    local pictureH = math.floor(w * K.image)
+    local textH = 0
+    for _, f in ipairs(cards) do
+        f.text:SetWidth(w - 2 * K.pad)
+        textH = math.max(textH, f.text:GetStringHeight() or 0)
+    end
+    local h = pictureH + K.pad + 18 + 4 + textH + K.pad + K.footer
+    for i, f in ipairs(cards) do
+        local col, line = (i - 1) % cols, math.floor((i - 1) / cols)
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", row, "TOPLEFT", col * (w + K.gap), -line * (h + K.gap))
+        f:SetSize(w, h)
+        f.picture:SetHeight(pictureH)
+        f.title:ClearAllPoints()
+        f.title:SetPoint("TOPLEFT", f.picture, "BOTTOMLEFT", K.pad, -K.pad)
+        f.title:SetPoint("RIGHT", f, "RIGHT", -K.pad, 0)
+        f.text:ClearAllPoints()
+        f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
+        f.rule:ClearAllPoints()
+        f.rule:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, K.footer)
+        f.rule:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, K.footer)
+        f.open:ClearAllPoints()
+        f.open:SetSize(96, K.button)
+        f.open:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -K.pad, (K.footer - K.button) / 2)
+    end
+    local lines = math.ceil(#cards / cols)
+    return lines * h + math.max(0, lines - 1) * K.gap
+end
+
+function Vault.Overview(addon, spec)
+    local words = {}
+    for _, c in ipairs(spec.cards or {}) do words[#words + 1] = c.label end
+    local function api() return DaylightUI.API end
+    return {
+        id = "main", label = spec.label, desc = spec.desc,
+        groups = { { label = spec.cardsLabel or Vault.L["Settings"], items = { {
+            type = "custom", label = spec.label, search = table.concat(words, " "),
+            build = function(row)
+                row.cards = {}
+                for i, c in ipairs(spec.cards or {}) do row.cards[i] = buildCard(row, addon, c, api()) end
+            end,
+            update = function(row)
+                for _, f in ipairs(row.cards or {}) do paintCard(f, api()) end
+                row.usedH = layout(row, row:GetWidth() or 0)
+            end,
+            height = function(row) return row.usedH or layout(row, row:GetWidth() or 0) end,
+        } } } },
+    }
 end

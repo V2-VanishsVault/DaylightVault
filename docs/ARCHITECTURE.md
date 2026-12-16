@@ -13,12 +13,10 @@ Daylight UI lists each registered plugin as its own section under a Plugins head
 ```text
 PLUGINS
 ◆ Daylight Vault
-    Lustre Vault
-        General
+    Lustre Vault          opens its overview: a card per page, each with an Open button
         Glows
-    Bug Vault
-        General
-        Button
+        Bars
+    Bug Vault             (folded until picked; only the picked plugin's pages unfold)
 ```
 
 Daylight UI 3.0 (API 1.29) can't do that, so we're adding it upstream: **plugin families** (API 1.30, see docs/UPSTREAM.md). A plugin registered with `family = "Daylight Vault"` is listed inside that family's entry: the plugin's title as a row that opens its first page, and its pages indented under it. Everywhere else (General › Plugins with its switch and credit, profiles, `API.OpenOptions("plugin:<name>")`) it stays its own plugin.
@@ -44,6 +42,7 @@ Vault.Join(ADDON, {
 - **When `ready` runs.** Once Daylight UI has taken the plugin and all of the plugin's own files have loaded (its `ADDON_LOADED`), never while they're still loading. So `Core.lua` can call `Join` first thing and `ready` can still call what `Options.lua` and the feature files define. `tests/hub.lua` loads every plugin file by file, as the game does, and checks this.
 - **Copies.** Every plugin ships its own copy of the hub, maybe of different versions. Each copy carries `MINOR`; the newest one loaded replaces the functions and keeps the state (`members`, `order`, `waiting`). Raise `MINOR` with every change to the file, and keep changes backward compatible: an old plugin's call must still work.
 - **What it knows.** `Vault.Members()` and `Vault.Has(name)` tell which Vault plugins are running, for features that work better together (Bug Vault's reports can name the other Vault plugins' versions, for example). A plugin must still work alone.
+- **The overview page.** `Vault.Overview(addon, { label, desc, cards })` returns a plugin's first page: one card per settings page (picture, name, a line, an Open button in its footer that calls `API.OpenOptions`). It's drawn in a `custom` row with the API's look kit and colors, read each time the page lays out. Search finds the page by its cards' names, and the pages themselves as usual.
 - **Locale.** `Vault.Locale()` gives a table where a missing key reads as itself: English text is the key, and `Locales/<lang>.lua` sets translations.
 
 ## A plugin's shape
