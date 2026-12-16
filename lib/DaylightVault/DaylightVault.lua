@@ -17,10 +17,13 @@
 --       needs = { 1, 29 },                 -- what the plugin itself calls
 --       color = "f2c46d",                  -- its diamond and accent
 --       blurb = L["One line about it."],
---       ready = function(me, API) ... end, -- once Daylight UI has taken it
---   })
+--       ready = function(me, API) ... end, -- once Daylight UI has taken it and
+--   })                                     -- all the plugin's files have loaded
+--
+-- Join can be the first thing a plugin's first file does: ready waits for the
+-- plugin's ADDON_LOADED, so it may call what any of its files define.
 
-local MINOR = 1
+local MINOR = 2
 
 local Vault = DaylightVault
 if Vault and (Vault.minor or 0) >= MINOR then return end
@@ -61,10 +64,42 @@ local function register(name, spec)
     def.family = Vault.FAMILY
     def.familyColor = Vault.COLOR
     DUI:RegisterPlugin(name, def)
-    local m = Vault.members[name]
-    m.joined = true
-    if type(spec.ready) == "function" then spec.ready(API.For(name), API) end
+    Vault.members[name].joined = true
+    Vault.StartWhenLoaded(name)
     return true
+end
+
+-- Runs a joined plugin's ready, once.
+function Vault.Start(name)
+    local m = Vault.members[name]
+    if not m or not m.joined or m.started then return end
+    m.started = true
+    local API = DaylightUI.API
+    if type(m.spec.ready) == "function" then m.spec.ready(API.For(name), API) end
+end
+
+-- ready runs when all of the plugin's files have loaded: now if they have
+-- (a plugin joining at login, or later), else at its ADDON_LOADED.
+function Vault.StartWhenLoaded(name)
+    local _, loaded = C_AddOns.IsAddOnLoaded(name)
+    if loaded then return Vault.Start(name) end
+    Vault.loading = Vault.loading or {}
+    Vault.loading[name] = true
+    if Vault.loader then return end
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("ADDON_LOADED")
+    -- Through Vault, so the newest copy's code runs even when an older copy
+    -- made the frame.
+    f:SetScript("OnEvent", function(_, _, addon) Vault.Loaded(addon) end)
+    Vault.loader = f
+end
+
+-- One plugin's error is reported but doesn't keep the others out.
+function Vault.Loaded(addon)
+    if not (Vault.loading and Vault.loading[addon]) then return end
+    Vault.loading[addon] = nil
+    local ok, err = pcall(Vault.Start, addon)
+    if not ok then geterrorhandler()(err) end
 end
 
 -- A plugin that loads before Daylight UI (Bug Vault catches errors from the

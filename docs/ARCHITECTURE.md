@@ -41,6 +41,7 @@ Vault.Join(ADDON, {
 ```
 
 - **When it registers.** If Daylight UI has loaded, at once (the plugin's `.toc` has `## Dependencies: DaylightUI`, so it usually has). A plugin that loads before Daylight UI on purpose (Bug Vault, to catch errors from the start) is registered at `PLAYER_LOGIN`, when Daylight UI is set up but hasn't started its modules: the moment a plugin loading after it would register.
+- **When `ready` runs.** Once Daylight UI has taken the plugin and all of the plugin's own files have loaded (its `ADDON_LOADED`), never while they're still loading. So `Core.lua` can call `Join` first thing and `ready` can still call what `Options.lua` and the feature files define. `tests/hub.lua` loads every plugin file by file, as the game does, and checks this.
 - **Copies.** Every plugin ships its own copy of the hub, maybe of different versions. Each copy carries `MINOR`; the newest one loaded replaces the functions and keeps the state (`members`, `order`, `waiting`). Raise `MINOR` with every change to the file, and keep changes backward compatible: an old plugin's call must still work.
 - **What it knows.** `Vault.Members()` and `Vault.Has(name)` tell which Vault plugins are running, for features that work better together (Bug Vault's reports can name the other Vault plugins' versions, for example). A plugin must still work alone.
 - **Locale.** `Vault.Locale()` gives a table where a missing key reads as itself: English text is the key, and `Locales/<lang>.lua` sets translations.
