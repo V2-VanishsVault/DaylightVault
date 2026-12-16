@@ -46,6 +46,9 @@ jobs:
       - name: Lint everything
         run: luacheck lib plugins --no-color
 
+      - name: Every plugin loads and joins the hub
+        run: luajit tests/hub.lua
+
       - name: Every plugin checks out
         run: |
           for p in $(python3 -c "import json,subprocess;print(' '.join(json.loads(subprocess.check_output(['python3','tools/build.py','plugins']))))"); do
