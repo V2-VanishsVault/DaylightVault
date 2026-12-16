@@ -7,6 +7,8 @@
     "prepare": "husky",
     "check": "bun run lint && bun run check:plugins",
     "check:plugins": "bun scripts/check-plugins.ts",
+    "dev:link": "bun scripts/dev-link.ts link",
+    "dev:unlink": "bun scripts/dev-link.ts unlink",
     "format": "biome format --write .",
     "lint": "bun run lint:code && bun run lint:md && bun run lint:lua",
     "lint:code": "biome check .",

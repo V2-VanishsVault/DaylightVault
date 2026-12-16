@@ -86,6 +86,18 @@ The hooks:
 
 Don't skip them (`--no-verify`): CI runs the same checks and the branch rules require them.
 
+## Testing in the game
+
+`bun run dev:link` links every plugin into the game's AddOns folder (and the hub into each plugin's `Libs`), so `/reload` plays what's on disk. Whatever branch is checked out is what the game loads.
+
+```bash
+bun run dev:link -- --addons "/path/to/_forever_/Interface/AddOns"
+bun run dev:link -- --addons "/path/to/_forever_/Interface/AddOns" --fork ~/path/to/DaylightUI
+bun run dev:unlink -- --addons "/path/to/_forever_/Interface/AddOns"
+```
+
+Set `WOW_ADDONS` to the AddOns folder to leave out `--addons`. `--fork` also runs Daylight UI from a checkout of it, for testing a change we've made there: its folders (the core and every module) are moved into `AddOns.daylight-vault-backup` beside AddOns and linked to the checkout. `dev:unlink` takes every link away and moves them back. Quit the game, or at least log out, before linking or unlinking Daylight UI itself.
+
 ## Commits and pull requests
 
 - **Conventional Commits**, scoped by plugin: `type(scope): subject`.
