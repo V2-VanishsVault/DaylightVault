@@ -1,0 +1,17 @@
+name: Idea
+description: Something a Vault plugin could do. Ask before building a big one.
+labels: [idea]
+body:
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      options: [Lustre Vault, Bug Vault, Beacon Vault, Rare Vault, Guided Vault, A new plugin]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it would do in play
+    validations:
+      required: true

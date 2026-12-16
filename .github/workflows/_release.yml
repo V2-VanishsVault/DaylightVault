@@ -1,0 +1,90 @@
+# Releases one plugin: the version its .toc says, tagged <Plugin>/v<version>,
+# packaged with the hub, and published as a GitHub release with that version's
+# section of its CHANGELOG.md. Each plugin's own workflow calls it.
+#
+# The version is set before a release, in a pull request
+# (tools/build.py set-version), so the workflow never pushes to main.
+name: Release a plugin
+
+on:
+  workflow_call:
+    inputs:
+      plugin:
+        description: The plugin's folder in plugins/, for example LustreVault
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    uses: ./.github/workflows/_check.yml
+    with:
+      plugin: ${{ inputs.plugin }}
+
+  release:
+    name: Release ${{ inputs.plugin }}
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PLUGIN: ${{ inputs.plugin }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(grep -m1 '^## Version:' "plugins/$PLUGIN/$PLUGIN.toc" | sed 's/^## Version:[[:space:]]*//')
+          tag="$PLUGIN/v$version"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME, but plugins/$PLUGIN/$PLUGIN.toc says $version. Tag the commit whose .toc says it."
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" != "tag" ] && [ "$(python3 tools/build.py released "$PLUGIN")" = "true" ]; then
+            echo "::error::$PLUGIN $version is released already. Raise ## Version in a pull request first (tools/build.py set-version)."
+            exit 1
+          fi
+          echo "Releasing $PLUGIN $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Tag
+        if: github.ref_type != 'tag'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "${TAG/\/v/ }"
+          git push origin "$TAG"
+
+      - name: Package
+        id: package
+        run: python3 tools/build.py package "$PLUGIN"
+
+      - name: Release notes from the plugin's CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: python3 tools/build.py notes "$PLUGIN" "$VERSION" > "$RUNNER_TEMP/notes.md"
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ZIP: ${{ steps.package.outputs.zip }}
+        run: |
+          prerelease=""
+          case "$VERSION" in 0.*) prerelease="--prerelease" ;; esac
+          gh release create "$TAG" "$ZIP" --verify-tag $prerelease \
+            --title "$(grep -m1 '^## Title:' "plugins/$PLUGIN/$PLUGIN.toc" | sed 's/^## Title:[[:space:]]*//; s/ (DaylightUI Plugin)//') $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md"
+
+      # CurseForge and Wago uploads go here once the projects exist
+      # (docs/RELEASING.md, "Store uploads").

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Daylight UI itself
+    url: https://github.com/dayightt/DaylightUI/issues
+    about: A problem with Daylight UI, not a Vault plugin, goes to Daylight UI.

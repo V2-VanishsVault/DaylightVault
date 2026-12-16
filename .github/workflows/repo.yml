@@ -1,0 +1,35 @@
+# The checks that belong to no one plugin: the hub's lint and the build tool.
+name: Repository
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  repo:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install luacheck and LuaJIT
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua-check luajit
+
+      - name: Lint everything
+        run: luacheck lib plugins --no-color
+
+      - name: Every plugin checks out
+        run: |
+          for p in $(python3 -c "import json,subprocess;print(' '.join(json.loads(subprocess.check_output(['python3','tools/build.py','plugins']))))"); do
+            python3 tools/build.py check "$p"
+          done
+
+      - name: Every plugin has its own workflow
+        run: |
+          for p in $(python3 -c "import json,subprocess;print(' '.join(json.loads(subprocess.check_output(['python3','tools/build.py','plugins']))))"); do
+            grep -lq "plugin: $p$" .github/workflows/*.yml || { echo "::error::$p has no workflow in .github/workflows"; exit 1; }
+          done

@@ -1,0 +1,7 @@
+# Every change needs a review from the owner. Branch rules on main require it.
+# Owners are listed by GitHub login or org team; keep this file reviewed by them too.
+
+*                    @AmazingVanish
+/.github/            @AmazingVanish
+/lib/                @AmazingVanish
+/tools/              @AmazingVanish

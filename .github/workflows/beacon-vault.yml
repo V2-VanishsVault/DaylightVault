@@ -1,0 +1,71 @@
+# Beacon Vault: its checks and its releases, on their own.
+#
+#   - Pull requests and pushes to main: checked when the change reaches it
+#     (its folders or a shared file, tools/build.py touched). The "Beacon Vault CI"
+#     job always reports, so branch rules can require it.
+#   - Actions > Beacon Vault > Run workflow: releases the version its .toc says.
+#   - Or push a tag BeaconVault/v<version> on a commit whose .toc says it.
+name: Beacon Vault
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["BeaconVault/v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: beacon-vault-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Find out whether Beacon Vault changed
+    if: github.event_name != 'workflow_dispatch' && github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    outputs:
+      touched: ${{ steps.touched.outputs.touched }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: touched
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          touched=$(python3 tools/build.py touched BeaconVault "${BASE:-HEAD~1}" "$GITHUB_SHA")
+          echo "Beacon Vault touched: $touched"
+          echo "touched=$touched" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Check
+    needs: changes
+    if: needs.changes.outputs.touched == 'true'
+    uses: ./.github/workflows/_check.yml
+    with:
+      plugin: BeaconVault
+
+  ci:
+    name: Beacon Vault CI
+    needs: [changes, check]
+    if: always() && github.event_name != 'workflow_dispatch' && github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULT: ${{ needs.check.result }}
+          CHANGES: ${{ needs.changes.result }}
+        run: |
+          echo "changes: $CHANGES, check: $RESULT"
+          [ "$CHANGES" = "success" ] && { [ "$RESULT" = "success" ] || [ "$RESULT" = "skipped" ]; }
+
+  release:
+    name: Release
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/_release.yml
+    with:
+      plugin: BeaconVault

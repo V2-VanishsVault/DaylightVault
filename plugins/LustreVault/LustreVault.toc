@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Lustre Vault (DaylightUI Plugin)
+## Notes: Visual tweaks and additions for Daylight UI: extra looks, colors and touches that make the game feel richer.
+## Author: Vanish
+## Version: 0.1.0
+## Dependencies: DaylightUI
+## Category: DaylightUI Plugins
+## Group: LustreVault
+## X-Website: https://github.com/V2-VanishsVault/DaylightVault
+
+Libs\DaylightVault\DaylightVault.lua
+Core.lua
+Options.lua

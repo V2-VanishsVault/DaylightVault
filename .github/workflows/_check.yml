@@ -1,0 +1,47 @@
+# Checks and packages one plugin. Each plugin's own workflow calls it.
+name: Check a plugin
+
+on:
+  workflow_call:
+    inputs:
+      plugin:
+        description: The plugin's folder in plugins/, for example LustreVault
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check ${{ inputs.plugin }}
+    runs-on: ubuntu-latest
+    env:
+      PLUGIN: ${{ inputs.plugin }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install luacheck and LuaJIT
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua-check luajit
+
+      - name: Check the .toc and the files it lists
+        run: python3 tools/build.py check "$PLUGIN"
+
+      - name: Lint the plugin and the hub
+        run: luacheck "plugins/$PLUGIN" lib --no-color
+
+      - name: Parse every file as Lua 5.1, the way the game will
+        run: |
+          find "plugins/$PLUGIN" lib -name '*.lua' -print0 | while IFS= read -r -d '' f; do
+            luajit -e "assert(loadfile('$f'))" || exit 1
+          done
+
+      - name: Package
+        id: package
+        run: python3 tools/build.py package "$PLUGIN"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.plugin }}
+          path: ${{ steps.package.outputs.zip }}
+          if-no-files-found: error

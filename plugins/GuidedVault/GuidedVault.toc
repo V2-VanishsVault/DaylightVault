@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Guided Vault (DaylightUI Plugin)
+## Notes: Leveling and quest guidance in the Daylight UI look.
+## Author: Vanish
+## Version: 0.1.0
+## Dependencies: DaylightUI
+## Category: DaylightUI Plugins
+## Group: GuidedVault
+## X-Website: https://github.com/V2-VanishsVault/DaylightVault
+
+Libs\DaylightVault\DaylightVault.lua
+Core.lua
+Options.lua

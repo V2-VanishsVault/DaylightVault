@@ -1,0 +1,15 @@
+.DS_Store
+
+# Packages: tools/build.py package writes them, releases upload them.
+dist/
+*.zip
+
+# The hub linked into each plugin for playing from the repository
+# (tools/build.py link-lib). Packages copy it in.
+plugins/*/Libs/DaylightVault
+
+# Other addons, kept for reference only. Never commit.
+reference/
+
+# Claude Code bookkeeping
+.cc-writes
