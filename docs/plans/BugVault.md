@@ -4,9 +4,12 @@
 
 Status: waiting for the full brief. Fill in Features and Tasks from it, then hand this plan to the plugin's session.
 
+## Decided
+
+- **Loads first.** The folder is `!BugVault`, with no dependencies, so the game loads it before every other addon, Daylight UI included, and it catches errors from the moment addons load. It joins the hub as `BugVault` (`addon = "!BugVault"`); the hub registers it with Daylight UI at `PLAYER_LOGIN`. Tags, zips, `store/` and the workflow still say `BugVault`. Without Daylight UI it must still catch and keep errors (shown once Daylight UI is there).
+
 ## Open questions
 
-- Load before Daylight UI to catch errors from the very start (the experimental `!BugVault` folder and no `Dependencies`)? Daylight UI refuses an addon that *requires* it without the plugin tag, but one that only lists it in `OptionalDeps` keeps working: settle the folder name, the load order and how it joins the hub (the hub already registers late at PLAYER_LOGIN for this).
 - Reporting: copy for authors, save to disk, anything else (a link, a formatted issue)?
 - The API: what other addons can do (register as an error source, get their errors, add context to a report, be told when theirs happen).
 - Divide and Conquer and performance reporting: scope for 1.0 or later?

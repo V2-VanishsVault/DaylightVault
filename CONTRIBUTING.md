@@ -44,7 +44,8 @@ Daylight UI's style, word for word where it applies:
 
 - **Everything in the addon table.** `local ADDON, ns = ...` at the top of each file; share through `ns`. The only global Vault code sets is `DaylightVault`, the hub. A plugin that needs saved variables of its own (beyond its Daylight UI module) names them `<Plugin>DB`.
 - **Join through the hub.** `Core.lua` calls `DaylightVault.Join(ADDON, { needs, color, blurb, ready })`; never `DaylightUI:RegisterPlugin` directly. `needs` names the newest API version the plugin calls, with a comment saying which call needs it.
-- **One settings module per plugin,** named after its folder, registered in `ready`. Its first page (`main`, "General") is what the plugin's name opens in the rail. Each feature adds a page after it. Every row has a `desc`. A card's on/off is its `switch`.
+- **Load order.** A plugin's `.toc` has `## Dependencies: DaylightUI`, so Daylight UI loads first. The one exception is a plugin that must load before every addon (Bug Vault): its folder starts with `!`, its `.toc` lists no dependencies, and it joins with `addon = "<folder>"`. `build.py check` holds both rules.
+- **One settings module per plugin,** named after the plugin, registered in `ready`. Its first page (`main`, "General") is what the plugin's name opens in the rail. Each feature adds a page after it. Every row has a `desc`. A card's on/off is its `switch`.
 - **Settings through Daylight UI.** `me.Get(ADDON, path)` / `me.Set(ADDON, path, value)`. Don't read settings while a file loads, except through `me.Get`, which API.md allows.
 - **Events, not polling.** `me.On(event, fn)` for Daylight UI's events; a frame's `RegisterEvent` for the game's.
 - **Paint and Attach, never move.** Restyle Daylight UI's frames with `me.Paint(kind, fn, { owns = {...} })`; add to them on `API.Attach(frame)`. Don't move, resize, show, hide or reparent Daylight UI's frames.

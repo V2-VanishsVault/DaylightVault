@@ -2,14 +2,14 @@
 -- profile. Its first page is the one the plugin's name opens in the rail;
 -- each feature adds a page after it.
 
-local ADDON, ns = ...
+local _, ns = ...
 local L = ns.L
 
 ns.DEFAULTS = {}
 
 function ns.RegisterSettings()
-    DaylightUI:RegisterModule(ADDON, {
-        plugin = ADDON,
+    DaylightUI:RegisterModule(ns.NAME, {
+        plugin = ns.NAME,
         label = L["Bug Vault"],
         defaults = ns.DEFAULTS,
         options = { pages = {

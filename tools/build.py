@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Check, version and package the Daylight Vault plugins, each on its own.
 
-Every folder plugins/<Plugin>/ holding <Plugin>.toc is one addon, released on
+Every folder plugins/<Folder>/ holding <Folder>.toc is one addon, released on
 its own with tags named <Plugin>/v<version> (for example LustreVault/v1.0.0).
+A plugin's name is its folder's without a leading "!": a folder named
+!BugVault loads before every other addon (the game loads them in name order)
+and is still BugVault in tags, zips, store/, tools/ and the commands here,
+which take either.
 The .toc's "## Version" is the version the next release gets; change it in a
 pull request with set-version.
 
@@ -11,6 +15,7 @@ Libs/DaylightVault/. It isn't kept in the plugin's folder: package copies it
 in, and link-lib links it there for playing from the repository.
 
     python3 tools/build.py plugins                       every plugin, as a JSON list
+    python3 tools/build.py folder PLUGIN                 PLUGIN's folder in plugins/ (!BugVault for BugVault)
     python3 tools/build.py touched PLUGIN BASE [HEAD]    "true" when a change between two commits
                                                          reaches PLUGIN (its files or a shared one)
     python3 tools/build.py check PLUGIN                  check PLUGIN's .toc and the files it lists
@@ -44,21 +49,38 @@ def fail(msg):
     sys.exit("error: " + msg)
 
 
-def plugins():
+# A folder starting with this loads before every other addon, Daylight UI too.
+EARLY = "!"
+
+
+def folders():
     if not os.path.isdir(PLUGINS):
         return []
     return sorted(name for name in os.listdir(PLUGINS)
                   if os.path.isfile(os.path.join(PLUGINS, name, name + ".toc")))
 
 
+def name_of(folder):
+    return folder.lstrip(EARLY)
+
+
+def plugins():
+    return sorted(name_of(f) for f in folders())
+
+
+def folder_of(plugin):
+    for folder in folders():
+        if name_of(folder) == name_of(plugin):
+            return folder
+    fail(f"no plugin named {plugin!r} (plugins: {', '.join(plugins()) or 'none'})")
+
+
 def plugin_dir(plugin):
-    if plugin not in plugins():
-        fail(f"no plugin named {plugin!r} (plugins: {', '.join(plugins()) or 'none'})")
-    return os.path.join(PLUGINS, plugin)
+    return os.path.join(PLUGINS, folder_of(plugin))
 
 
 def toc_path(plugin):
-    return os.path.join(plugin_dir(plugin), plugin + ".toc")
+    return os.path.join(plugin_dir(plugin), folder_of(plugin) + ".toc")
 
 
 def toc_fields(plugin):
@@ -85,7 +107,7 @@ def git(*args):
 
 
 def lib_link(plugin):
-    return os.path.join(PLUGINS, plugin, *LIB_AT.split("/"))
+    return os.path.join(plugin_dir(plugin), *LIB_AT.split("/"))
 
 
 # ----------------------------------------------------------------------
@@ -94,20 +116,32 @@ def cmd_plugins():
     print(json.dumps(plugins()))
 
 
+def cmd_folder(plugin):
+    print(folder_of(plugin))
+
+
 def cmd_touched(plugin, base, head="HEAD"):
     """Whether a change reaches the plugin. An unreadable base (a new branch,
     a first push) counts as touched, so nothing slips through unchecked."""
-    plugin_dir(plugin)
+    folder, plugin = folder_of(plugin), name_of(plugin)
     try:
         names = git("diff", "--name-only", base, head).split()
     except subprocess.CalledProcessError:
         print("true")
         return
-    mine = (f"plugins/{plugin}/", f"store/{plugin}/", f"tools/{plugin}/")
+    mine = (f"plugins/{folder}/", f"store/{plugin}/", f"tools/{plugin}/")
     print("true" if any(n.startswith(SHARED + mine) for n in names) else "false")
 
 
+def deps_of(fields):
+    out = []
+    for key in ("Dependencies", "RequiredDeps", "Dep", "OptionalDeps"):
+        out += [d.strip() for d in fields.get(key, "").split(",") if d.strip()]
+    return out
+
+
 def cmd_check(plugin):
+    folder, plugin = folder_of(plugin), name_of(plugin)
     fields, files = toc_fields(plugin)
     problems = []
     for key in ("Interface", "Title", "Version", "Author", "Notes"):
@@ -118,8 +152,17 @@ def cmd_check(plugin):
         problems.append(f"the .toc Title must end with {PLUGIN_TAG} (DaylightUI refuses the plugin otherwise)")
     if fields.get("Version") and not VERSION.match(fields["Version"]):
         problems.append(f"## Version {fields['Version']!r} isn't MAJOR.MINOR.PATCH")
-    if fields.get("Group") != plugin:
-        problems.append(f"## Group must be the folder name, {plugin}")
+    if fields.get("Group") != folder:
+        problems.append(f"## Group must be the folder name, {folder}")
+    # Daylight UI must load first, except for a plugin that loads before every
+    # addon on purpose: any dependency would make it load after.
+    deps = [d.lower() for d in deps_of(fields)]
+    if folder.startswith(EARLY):
+        if deps:
+            problems.append(f"{folder} loads before every addon, so its .toc lists no dependencies "
+                            "(it joins Daylight UI at login)")
+    elif fields.get("Dependencies", "").strip() != "DaylightUI":
+        problems.append("## Dependencies must be DaylightUI, so Daylight UI loads first")
     if fields.get("Category") != CATEGORY:
         problems.append(f"## Category must be {CATEGORY}")
     if not files or files[0] != LIB_AT + "/DaylightVault.lua":
@@ -129,7 +172,7 @@ def cmd_check(plugin):
             problems.append(f"the .toc lists {f}, which isn't there")
     for name in ("README.md", "CHANGELOG.md"):
         if not os.path.isfile(os.path.join(plugin_dir(plugin), name)):
-            problems.append(f"plugins/{plugin}/{name} is missing")
+            problems.append(f"plugins/{folder}/{name} is missing")
     # The hub's link (link-lib) is the only link allowed; any other would loop
     # or ship by mistake.
     for folder, dirs, names in os.walk(plugin_dir(plugin)):
@@ -143,15 +186,17 @@ def cmd_check(plugin):
 
 
 def tags(plugin):
-    return git("tag", "--list", f"{plugin}/v*").split()
+    return git("tag", "--list", f"{name_of(plugin)}/v*").split()
 
 
 def cmd_released(plugin):
+    plugin = name_of(plugin)
     fields, _ = toc_fields(plugin)
     print("true" if f"{plugin}/v{fields['Version']}" in tags(plugin) else "false")
 
 
 def cmd_set_version(plugin, version):
+    plugin = name_of(plugin)
     if not VERSION.match(version):
         fail(f"{version!r} isn't MAJOR.MINOR.PATCH")
     if f"{plugin}/v{version}" in tags(plugin):
@@ -160,9 +205,9 @@ def cmd_set_version(plugin, version):
     text = open(path, encoding="utf-8").read()
     text, n = re.subn(r"^## Version:.*$", f"## Version: {version}", text, count=1, flags=re.M)
     if n != 1:
-        fail(f"{plugin}.toc has no ## Version line")
+        fail(f"{folder_of(plugin)}.toc has no ## Version line")
     open(path, "w", encoding="utf-8").write(text)
-    print(f"{plugin}.toc: ## Version: {version}")
+    print(f"{folder_of(plugin)}.toc: ## Version: {version}")
 
 
 def cmd_notes(plugin, version):
@@ -179,11 +224,12 @@ def cmd_notes(plugin, version):
         if current:
             sections[current].append(line)
     body = sections.get(version) or sections.get("unreleased")
-    print("".join(body).strip() if body else f"{plugin} {version}")
+    print("".join(body).strip() if body else f"{name_of(plugin)} {version}")
 
 
 def cmd_package(plugin):
     cmd_check(plugin)
+    top, plugin = folder_of(plugin), name_of(plugin)
     fields, _ = toc_fields(plugin)
     version = fields["Version"]
     os.makedirs(DIST, exist_ok=True)
@@ -197,16 +243,16 @@ def cmd_package(plugin):
             for f in sorted(files):
                 if not f.startswith("."):
                     path = os.path.join(folder, f)
-                    z.write(path, os.path.join(plugin, os.path.relpath(path, base)))
+                    z.write(path, os.path.join(top, os.path.relpath(path, base)))
                     count += 1
         for folder, dirs, files in os.walk(LIB):
             dirs[:] = sorted(d for d in dirs if not d.startswith("."))
             for f in sorted(files):
                 if not f.startswith("."):
                     path = os.path.join(folder, f)
-                    z.write(path, os.path.join(plugin, *LIB_AT.split("/"), os.path.relpath(path, LIB)))
+                    z.write(path, os.path.join(top, *LIB_AT.split("/"), os.path.relpath(path, LIB)))
                     count += 1
-        z.write(os.path.join(ROOT, "LICENSE"), os.path.join(plugin, "LICENSE"))
+        z.write(os.path.join(ROOT, "LICENSE"), os.path.join(top, "LICENSE"))
         count += 1
     print(f"{os.path.relpath(out, ROOT)}: {count} files")
     if os.environ.get("GITHUB_OUTPUT"):
@@ -228,6 +274,7 @@ def cmd_link_lib():
 
 COMMANDS = {
     "plugins": (cmd_plugins, 0, 0),
+    "folder": (cmd_folder, 1, 1),
     "touched": (cmd_touched, 2, 3),
     "check": (cmd_check, 1, 1),
     "released": (cmd_released, 1, 1),

@@ -14,6 +14,7 @@
 --   local Vault = DaylightVault
 --   local L = Vault.Locale()
 --   Vault.Join("LustreVault", {
+--       addon = "LustreVault",             -- its folder, when not the name
 --       needs = { 1, 29 },                 -- what the plugin itself calls
 --       color = "f2c46d",                  -- its diamond and accent
 --       blurb = L["One line about it."],
@@ -22,6 +23,10 @@
 --
 -- Join can be the first thing a plugin's first file does: ready waits for the
 -- plugin's ADDON_LOADED, so it may call what any of its files define.
+--
+-- A plugin may load before Daylight UI on purpose (Bug Vault, in the folder
+-- !BugVault with no dependencies, catches every addon's errors as they load):
+-- it joins at once and is registered with Daylight UI at PLAYER_LOGIN.
 
 local MINOR = 2
 
@@ -81,24 +86,26 @@ end
 -- ready runs when all of the plugin's files have loaded: now if they have
 -- (a plugin joining at login, or later), else at its ADDON_LOADED.
 function Vault.StartWhenLoaded(name)
-    local _, loaded = C_AddOns.IsAddOnLoaded(name)
+    local addon = Vault.members[name].spec.addon or name
+    local _, loaded = C_AddOns.IsAddOnLoaded(addon)
     if loaded then return Vault.Start(name) end
     Vault.loading = Vault.loading or {}
-    Vault.loading[name] = true
+    Vault.loading[addon] = name
     if Vault.loader then return end
     local f = CreateFrame("Frame")
     f:RegisterEvent("ADDON_LOADED")
     -- Through Vault, so the newest copy's code runs even when an older copy
     -- made the frame.
-    f:SetScript("OnEvent", function(_, _, addon) Vault.Loaded(addon) end)
+    f:SetScript("OnEvent", function(_, _, loadedAddon) Vault.Loaded(loadedAddon) end)
     Vault.loader = f
 end
 
 -- One plugin's error is reported but doesn't keep the others out.
 function Vault.Loaded(addon)
-    if not (Vault.loading and Vault.loading[addon]) then return end
+    local name = Vault.loading and Vault.loading[addon]
+    if not name then return end
     Vault.loading[addon] = nil
-    local ok, err = pcall(Vault.Start, addon)
+    local ok, err = pcall(Vault.Start, name)
     if not ok then geterrorhandler()(err) end
 end
 

@@ -3,9 +3,11 @@
 ## Notes: Catches every addon's Lua errors, shows them in a Daylight UI window and helps you report them. Has an API other addons can hook into.
 ## Author: Vanish
 ## Version: 0.1.0
-## Dependencies: DaylightUI
 ## Category: DaylightUI Plugins
-## Group: BugVault
+## Group: !BugVault
+# No dependencies, and the folder starts with "!": Bug Vault loads before every
+# other addon, Daylight UI too, so it catches their errors as they load. It
+# joins Daylight UI at login (lib/DaylightVault).
 ## X-Website: https://github.com/V2-VanishsVault/DaylightVault
 
 Libs\DaylightVault\DaylightVault.lua
