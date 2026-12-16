@@ -10,7 +10,7 @@
 
 Daylight UI lists each registered plugin as its own section under a Plugins heading in its options rail. We want one entry for all of ours:
 
-```
+```text
 PLUGINS
 ◆ Daylight Vault
     Lustre Vault
@@ -47,7 +47,7 @@ Vault.Join(ADDON, {
 
 ## A plugin's shape
 
-```
+```text
 plugins/<Plugin>/
   <Plugin>.toc          Title "<Name> (DaylightUI Plugin)", Category "DaylightUI Plugins", Group "<Plugin>";
                         Libs\DaylightVault\DaylightVault.lua listed first

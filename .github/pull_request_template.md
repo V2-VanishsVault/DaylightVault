@@ -9,7 +9,8 @@
 <!-- What you did in game, and on which class / group size if it matters. -->
 
 - [ ] One fix or feature, in one plugin (CONTRIBUTING.md)
-- [ ] `python3 tools/build.py check <Plugin>` and `luacheck lib plugins` pass
+- [ ] `bun run check` passes (Biome, rumdl, luacheck, plugin checks)
+- [ ] The title is a Conventional Commit with our scope: `feat(lustre): ...`
 - [ ] Checked in game with the current Daylight UI, no Lua errors
 - [ ] Before and after screenshots (if anything visible changed)
 - [ ] Nothing new runs every frame while idle

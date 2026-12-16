@@ -13,3 +13,6 @@ reference/
 
 # Claude Code bookkeeping
 .cc-writes
+
+# Tooling installs (bun install)
+node_modules/

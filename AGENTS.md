@@ -13,5 +13,6 @@ Rules that reviews come back on most:
 - Use API.md's calls first. When none fits, the fix is a pull request to Daylight UI (our fork, one feature per pull request, their tests passing), tracked in docs/UPSTREAM.md, not a dependency on internals. An internal used as a stopgap is marked `-- Internal:` and listed there.
 - Plugins join through `DaylightVault.Join` (lib/DaylightVault), never `DaylightUI:RegisterPlugin` directly.
 - Work in one plugin per change. Don't edit `lib/`, `tools/` or `.github/` from a plugin's change; those are their own pull requests.
+- Run `bun install` once so the git hooks run; never bypass them with `--no-verify`. Commit messages and pull request titles are Conventional Commits with our scopes (CONTRIBUTING.md, "Commits and pull requests").
 - Never push to `main`, merge pull requests, create tags or run releases unless the person you're working for asks.
 - Commit messages end with the attribution line your tool gives you.

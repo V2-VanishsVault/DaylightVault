@@ -1,0 +1,46 @@
+# ============================================================================
+# Daylight Vault rumdl configuration
+# ============================================================================
+# rumdl lints every Markdown file: docs, READMEs, changelogs and the store
+# pages. The pre-commit hook fixes what it can on the files being committed;
+# CI checks them all.
+# ============================================================================
+
+[global]
+respect-gitignore = true
+
+exclude = [
+  "node_modules",
+  "dist",
+  "reference",
+  "plugins/*/Libs"
+]
+
+# MD013: prose is wrapped by the editor, not at a column.
+# MD041: store pages open with an HTML comment for whoever edits them.
+disable = [
+  "MD013",
+  "MD041"
+]
+
+# Changelogs repeat "### New", "### Fixed" under each version.
+[MD024]
+siblings-only = true
+
+[MD025]
+level = 1
+front-matter-title = ""
+
+[MD033]
+allowed-elements = [
+  "div",
+  "span",
+  "img",
+  "a",
+  "p",
+  "br",
+  "strong",
+  "em",
+  "details",
+  "summary"
+]
