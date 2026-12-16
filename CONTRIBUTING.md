@@ -67,9 +67,32 @@ A plugin may also give Daylight UI a look of its own (Lustre Vault does): that's
 - Every string a player sees goes through the plugin's locale table: `L["Ready"]`, whole sentences with `%s` for the parts that change. English is the key; `Locales/<lang>.lua` files fill in translations.
 - Write for players: short, plain words, what it does in play. Settings, chat lines, and changelog entries alike.
 
+## Setting up
+
+```bash
+bun install
+```
+
+That installs the repository's tooling (Biome, rumdl, husky, lint-staged) and its git hooks. The plugins themselves are Lua and need none of it. You also need Python 3, LuaJIT and luacheck.
+
+The hooks:
+
+| Hook | Does |
+|---|---|
+| pre-commit | Refuses staged secrets (`.env` files, keys). Fixes the staged Markdown with rumdl and re-stages it. Runs Biome (fixing and re-staging) on staged JS, TS, JSON and CSS, and luacheck on staged Lua. Fails on anything it can't fix. |
+| commit-msg | Checks the message: Conventional Commits with our scopes (below). |
+| pre-push | Refuses pushes to `main`, then runs what CI runs: Biome, rumdl, luacheck and every plugin's build check. |
+
+Don't skip them (`--no-verify`): CI runs the same checks and the branch rules require them.
+
 ## Commits and pull requests
 
-- Commit messages read like Daylight UI's: one plain sentence saying what changes for the player, imperative ("Let the bug button be dragged in combat"). Tooling and docs commits say what changed for us.
+- **Conventional Commits**, scoped by plugin: `type(scope): subject`.
+  - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+  - Scopes: `lustre`, `bug`, `beacon`, `rare`, `guided` (one per plugin), `hub`, `tools`, `ci`, `docs`, `store`, `deps`, `repo`.
+  - The subject reads like Daylight UI's own commits: one plain sentence, lower-case first word, no period, saying what changes for the player: `feat(lustre): let glows follow the accent color`, `fix(bug): keep the bug button in place after a reload`.
+- Pull requests are squashed, so the pull request's **title** becomes the commit on `main`: it follows the same format, and CI checks it.
+- Pull requests to Daylight UI itself follow Daylight UI's commit style instead (plain sentences, no type or scope).
 - Fill in the pull request template honestly. "Not applicable" is a fine answer.
 - Add a line under `## Unreleased` in the plugin's `CHANGELOG.md`, under New, Changed or Fixed. Unlike Daylight UI, we write release notes as we go: that section becomes the release's notes.
 - A feature updates its documentation in the same pull request: the plugin's `README.md` (what it does, where its settings are, commands, API), and `store/<Plugin>/` (the store text and a row in the gallery's shot list).
@@ -78,11 +101,10 @@ A plugin may also give Daylight UI a look of its own (Lustre Vault does): that's
 
 ## Checks
 
-CI runs these for every plugin a change reaches; run them before you push:
+CI runs these; the pre-push hook runs them too:
 
 ```bash
-python3 tools/build.py check <Plugin>
-luacheck lib plugins
+bun run check                       # Biome, rumdl, luacheck, every plugin's build check
 python3 tools/build.py package <Plugin>
 ```
 

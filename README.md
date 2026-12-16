@@ -12,7 +12,7 @@ World of Warcraft: Forever plugins for [Daylight UI](https://www.daylightui.com/
 
 ## How it fits together
 
-```
+```text
 lib/DaylightVault/     the hub every plugin embeds: joins Daylight UI as part of the Daylight Vault family
 plugins/<Plugin>/      one addon: <Plugin>.toc, its Lua, Media, Locales, README.md, CHANGELOG.md (all of it ships)
 store/<Plugin>/        CurseForge and Wago descriptions and the screenshot gallery (never ships)

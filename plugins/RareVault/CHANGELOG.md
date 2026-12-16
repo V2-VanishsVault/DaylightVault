@@ -5,4 +5,5 @@ The section for a version becomes its release notes (tools/build.py notes). Writ
 ## Unreleased
 
 ### New
+
 - Rare Vault joins the Daylight Vault section of Daylight UI's options

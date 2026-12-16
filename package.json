@@ -1,0 +1,31 @@
+{
+  "name": "daylight-vault",
+  "private": true,
+  "description": "Repository tooling for the Daylight Vault plugins: hooks, formatting and linting. The plugins themselves are Lua and need none of it.",
+  "packageManager": "bun@1.4.5",
+  "scripts": {
+    "prepare": "husky",
+    "check": "bun run lint && bun run check:plugins",
+    "check:plugins": "bun scripts/check-plugins.ts",
+    "format": "biome format --write .",
+    "lint": "bun run lint:code && bun run lint:md && bun run lint:lua",
+    "lint:code": "biome check .",
+    "lint:fix": "biome check --write . && rumdl check --fix .",
+    "lint:md": "rumdl check .",
+    "lint:lua": "luacheck lib plugins --no-color",
+    "md:fix": "rumdl check --fix .",
+    "md:format": "rumdl fmt .",
+    "hooks:pre-commit": "bun scripts/hooks/pre-commit.ts",
+    "hooks:commit-msg": "bun scripts/validate-commit-msg.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "rumdl": "^0.2.79"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,json,jsonc,css,mjs}": "biome check --write --no-errors-on-unmatched",
+    "*.lua": "luacheck --no-color"
+  }
+}
