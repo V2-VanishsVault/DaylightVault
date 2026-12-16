@@ -1,9 +1,11 @@
 -- Loads every plugin the way the game does, against a stand-in for Daylight UI,
 -- and checks each one joins the hub and registers its settings.
 --   luajit tests/hub.lua
--- Each plugin's .toc files run in order, the hub from lib/ where the .toc says
--- Libs\DaylightVault, with the addon name and a private table as `...`. Then
--- its ADDON_LOADED fires, then PLAYER_LOGIN.
+-- Addons load in the game's order: a plugin folder starting with "!" (no
+-- dependencies) before Daylight UI, Daylight UI, then the plugins that depend
+-- on it. Each plugin's .toc files run in order, the hub from lib/ where the
+-- .toc says Libs\DaylightVault, with the folder name and a private table as
+-- `...`; then its ADDON_LOADED fires. PLAYER_LOGIN comes last.
 
 local failures = 0
 local function check(ok, what)
@@ -35,12 +37,17 @@ function geterrorhandler() return function(err) errors[#errors + 1] = tostring(e
 
 -- Daylight UI ----------------------------------------------------------------
 
+-- Not there until it loads, after any "!" plugin.
 local plugins, modules = {}, {}
-DaylightUI = {
-    API = { major = 1, minor = 30, For = function(name) return { name = name } end },
-}
-function DaylightUI:RegisterPlugin(name, spec) plugins[name] = spec end
-function DaylightUI:RegisterModule(name, spec) modules[name] = spec end
+local function loadDaylightUI()
+    DaylightUI = {
+        API = { major = 1, minor = 30, For = function(name) return { name = name } end },
+    }
+    function DaylightUI:RegisterPlugin(name, spec) plugins[name] = spec end
+    function DaylightUI:RegisterModule(name, spec) modules[name] = spec end
+    loaded.DaylightUI = true
+    fire("ADDON_LOADED", "DaylightUI")
+end
 
 -- The plugins ----------------------------------------------------------------
 
@@ -61,25 +68,48 @@ local function tocFiles(name)
     return out
 end
 
-local names = folders()
-check(#names > 0, "found the plugins")
-for _, name in ipairs(names) do
-    loaded[name] = false
+local function loadPlugin(folder)
+    loaded[folder] = false
     local ns = {}
-    for _, file in ipairs(tocFiles(name)) do
+    for _, file in ipairs(tocFiles(folder)) do
         local path = file:match("^Libs/DaylightVault/(.+)$")
-        path = path and ("lib/DaylightVault/" .. path) or ("plugins/" .. name .. "/" .. file)
+        path = path and ("lib/DaylightVault/" .. path) or ("plugins/" .. folder .. "/" .. file)
         local chunk, err = loadfile(path)
-        check(chunk ~= nil, name .. ": " .. tostring(err))
+        check(chunk ~= nil, folder .. ": " .. tostring(err))
         if chunk then
-            local ok, runErr = pcall(chunk, name, ns)
-            check(ok, name .. " loading " .. file .. ": " .. tostring(runErr))
+            local ok, runErr = pcall(chunk, folder, ns)
+            check(ok, folder .. " loading " .. file .. ": " .. tostring(runErr))
         end
     end
-    loaded[name] = true
-    fire("ADDON_LOADED", name)
+    loaded[folder] = true
+    fire("ADDON_LOADED", folder)
+end
+
+local all, names, early = folders(), {}, {}
+check(#all > 0, "found the plugins")
+for _, folder in ipairs(all) do
+    local name = folder:gsub("^!+", "")
+    names[#names + 1] = name
+    if name ~= folder then
+        early[#early + 1] = name
+        loadPlugin(folder)
+    end
+end
+for _, name in ipairs(early) do
+    check(plugins[name] == nil, name .. " waits for Daylight UI, which loads after it")
+end
+loadDaylightUI()
+for _, folder in ipairs(all) do
+    if not folder:match("^!") then loadPlugin(folder) end
+end
+for _, name in ipairs(early) do
+    check(plugins[name] == nil and modules[name] == nil, name .. " still waits: Daylight UI joins plugins at login")
 end
 fire("PLAYER_LOGIN")
+for _, name in ipairs(early) do
+    check(plugins[name] and plugins[name].addon == "!" .. name, name .. " registers its folder, !" .. name)
+end
+check(#early > 0, "Bug Vault loads before every addon (its folder starts with !)")
 
 for _, name in ipairs(names) do
     local p = plugins[name]

@@ -5,7 +5,7 @@ on:
   workflow_call:
     inputs:
       plugin:
-        description: The plugin's folder in plugins/, for example LustreVault
+        description: The plugin name, for example LustreVault (tools/build.py folder gives its folder)
         required: true
         type: string
 
@@ -21,6 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Find the plugin's folder
+        run: echo "FOLDER=$(python3 tools/build.py folder "$PLUGIN")" >> "$GITHUB_ENV"
+
       - name: Install luacheck and LuaJIT
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lua-check luajit
 
@@ -28,11 +31,11 @@ jobs:
         run: python3 tools/build.py check "$PLUGIN"
 
       - name: Lint the plugin and the hub
-        run: luacheck "plugins/$PLUGIN" lib --no-color
+        run: luacheck "plugins/$FOLDER" lib --no-color
 
       - name: Parse every file as Lua 5.1, the way the game will
         run: |
-          find "plugins/$PLUGIN" lib -name '*.lua' -print0 | while IFS= read -r -d '' f; do
+          find "plugins/$FOLDER" lib -name '*.lua' -print0 | while IFS= read -r -d '' f; do
             luajit -e "assert(loadfile('$f'))" || exit 1
           done
 

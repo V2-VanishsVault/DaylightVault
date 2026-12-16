@@ -10,7 +10,7 @@ on:
   workflow_call:
     inputs:
       plugin:
-        description: The plugin's folder in plugins/, for example LustreVault
+        description: The plugin name, for example LustreVault (tools/build.py folder gives its folder)
         required: true
         type: string
 
@@ -37,13 +37,16 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Find the plugin's folder
+        run: echo "FOLDER=$(python3 tools/build.py folder "$PLUGIN")" >> "$GITHUB_ENV"
+
       - name: Read the version
         id: version
         run: |
-          version=$(grep -m1 '^## Version:' "plugins/$PLUGIN/$PLUGIN.toc" | sed 's/^## Version:[[:space:]]*//')
+          version=$(grep -m1 '^## Version:' "plugins/$FOLDER/$FOLDER.toc" | sed 's/^## Version:[[:space:]]*//')
           tag="$PLUGIN/v$version"
           if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME, but plugins/$PLUGIN/$PLUGIN.toc says $version. Tag the commit whose .toc says it."
+            echo "::error::Tag $GITHUB_REF_NAME, but plugins/$FOLDER/$FOLDER.toc says $version. Tag the commit whose .toc says it."
             exit 1
           fi
           if [ "$GITHUB_REF_TYPE" != "tag" ] && [ "$(python3 tools/build.py released "$PLUGIN")" = "true" ]; then
@@ -83,7 +86,7 @@ jobs:
           prerelease=""
           case "$VERSION" in 0.*) prerelease="--prerelease" ;; esac
           gh release create "$TAG" "$ZIP" --verify-tag $prerelease \
-            --title "$(grep -m1 '^## Title:' "plugins/$PLUGIN/$PLUGIN.toc" | sed 's/^## Title:[[:space:]]*//; s/ (DaylightUI Plugin)//') $VERSION" \
+            --title "$(grep -m1 '^## Title:' "plugins/$FOLDER/$FOLDER.toc" | sed 's/^## Title:[[:space:]]*//; s/ (DaylightUI Plugin)//') $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md"
 
       # CurseForge and Wago uploads go here once the projects exist

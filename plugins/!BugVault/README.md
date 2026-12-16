@@ -11,7 +11,7 @@ Catches every addon's Lua errors, shows them in a Daylight UI window and helps y
 
 ## Installing
 
-Download the zip from the [releases](https://github.com/V2-VanishsVault/DaylightVault/releases?q=BugVault) (CurseForge and Wago after 1.0) and unzip it into `Interface/AddOns`. The folder must be named `BugVault`.
+Download the zip from the [releases](https://github.com/V2-VanishsVault/DaylightVault/releases?q=BugVault) (CurseForge and Wago after 1.0) and unzip it into `Interface/AddOns`. The folder must be named `!BugVault`: the `!` makes the game load it before every other addon, so it catches errors from the moment they load.
 
 ## Where to find it
 

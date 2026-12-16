@@ -5,7 +5,7 @@ World of Warcraft: Forever plugins for [Daylight UI](https://www.daylightui.com/
 | Plugin | Folder | What it is | Status |
 |---|---|---|---|
 | [Lustre Vault](plugins/LustreVault/README.md) | `plugins/LustreVault` | Visual tweaks and additions for a richer Daylight UI. | Planning |
-| [Bug Vault](plugins/BugVault/README.md) | `plugins/BugVault` | Catches, shows and reports Lua errors, with an API for other addons. | Planning |
+| [Bug Vault](plugins/!BugVault/README.md) | `plugins/!BugVault` | Catches, shows and reports Lua errors, with an API for other addons. | Planning |
 | [Beacon Vault](plugins/BeaconVault/README.md) | `plugins/BeaconVault` | Markers and sounds on gatherable resources. | Planning |
 | [Rare Vault](plugins/RareVault/README.md) | `plugins/RareVault` | Finds rare creatures and tells you when one is near. | Planning |
 | [Guided Vault](plugins/GuidedVault/README.md) | `plugins/GuidedVault` | Leveling and quest guidance in the Daylight UI look. | Planning |
